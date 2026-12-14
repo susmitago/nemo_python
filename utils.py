@@ -391,21 +391,20 @@ def convert_time_units(ds, dataset='ERA5'):
         raise Exception('Only currently set up to convert ERA5 reference period')
 
 
-# Advance the given date (year and month, both ints) by num_months
+# Shift a one-based calendar month by a signed number of months.
 def add_months (year, month, num_months):
-    
-    month += num_months
-    while month > months_per_year:
-        month -= months_per_year
-        year += 1
-    return year, month
+
+    # Use floor division and remainder separately for xarray date components.
+    offset = month - 1 + num_months
+    return year + offset // months_per_year, offset % months_per_year + 1
 
 
 # Smooth the given DataArray with a moving average of the given window, over the given dimension (default time_centered).
 # per_year = the number of time indices per year (default 12 for monthly data); used to interpolate any missing values while preserving the seasonal cycle.
 def moving_average (data, window, dim='time_centered', per_year=12):
 
-    if window == 0:
+    # A single sample needs neither interpolation nor trimming.
+    if window in (0, 1):
         return data
 
     # Interpolate any missing values
